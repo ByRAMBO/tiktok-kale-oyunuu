@@ -1,0 +1,14 @@
+{
+  "name": "kale-savasi-bridge",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bridge": "node bridge/tiktok-bridge.mjs",
+    "test": "node test/queue-test.mjs"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "latest",
+    "ws": "^8.18.0"
+  }
+}
