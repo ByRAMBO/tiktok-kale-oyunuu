@@ -1,0 +1,56 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const loader = new GLTFLoader();
+const cache = new Map();
+
+export async function loadBlenderAsset(url) {
+  if (!url) return null;
+  if (cache.has(url)) return cache.get(url);
+  try {
+    const gltf = await loader.loadAsync(url);
+    const entry = {
+      scene: gltf.scene,
+      animations: gltf.animations || []
+    };
+    entry.scene.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    cache.set(url, entry);
+    return entry;
+  } catch (_) {
+    cache.set(url, null);
+    return null;
+  }
+}
+
+export function cloneBlenderRig(entry, { scale = 1, capeMat = null } = {}) {
+  if (!entry?.scene) return null;
+  const root = entry.scene.clone(true);
+  root.scale.setScalar(scale);
+
+  if (capeMat) {
+    root.traverse((obj) => {
+      if (obj.isMesh && /cape|cloak|banner/i.test(obj.name)) {
+        obj.material = capeMat;
+      }
+    });
+  }
+
+  let mixer = null;
+  const actions = {};
+  if (entry.animations.length > 0) {
+    mixer = new THREE.AnimationMixer(root);
+    entry.animations.forEach((clip, idx) => {
+      const action = mixer.clipAction(clip);
+      const key = (clip.name || `anim_${idx}`).toLowerCase();
+      actions[key] = action;
+      if (idx === 0) action.play();
+    });
+  }
+
+  return { root, mixer, actions };
+}
